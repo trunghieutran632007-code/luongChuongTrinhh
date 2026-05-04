@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Luồng Tạo Cuộc Đấu Giá - Hệ Thống Đấu Giá Online</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        header p {
+            font-size: 1.1em;
+            opacity: 0.95;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .step {
+            margin-bottom: 40px;
+            border-left: 5px solid #667eea;
+            padding-left: 30px;
+            position: relative;
+        }
+
+        .step::before {
+            content: attr(data-step);
+            position: absolute;
+            left: -22px;
+            top: 0;
+            background: #667eea;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2em;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .step h2 {
+            color: #667eea;
+            font-size: 1.8em;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+
+        .step h2 .icon {
+            margin-right: 10px;
+            font-size: 1.5em;
+        }
+
+        .step-content {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #e9ecef;
+        }
+
+        .code-block {
+            background: #2d3436;
+            color: #55efc4;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 15px 0;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95em;
+            line-height: 1.5;
+        }
+
+        .code-block code {
+            display: block;
+        }
+
+        .flow-diagram {
+            background: #f0f4ff;
+            border: 2px dashed #667eea;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            line-height: 1.8;
+        }
+
+        .highlight {
+            background: #fff3cd;
+            padding: 15px;
+            border-left: 4px solid #ffc107;
+            border-radius: 4px;
+            margin: 15px 0;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            margin: 20px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .status-complete {
+            color: #28a745;
+            font-weight: 600;
+        }
+
+        .status-todo {
+            color: #dc3545;
+            font-weight: 600;
+        }
+
+        .section-title {
+            color: #333;
+            font-size: 1.5em;
+            margin: 30px 0 20px 0;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .note-box {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 15px 0;
+        }
+
+        .note-box strong {
+            color: #1565c0;
+        }
+
+        .class-ref {
+            display: inline-block;
+            background: #e9ecef;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .method-ref {
+            display: inline-block;
+            background: #f0f4ff;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            color: #764ba2;
+        }
+
+        footer {
+            background: #f8f9fa;
+            padding: 20px;
+            text-align: center;
+            color: #666;
+            border-top: 1px solid #e9ecef;
+            font-size: 0.9em;
+        }
+
+        .arrow {
+            text-align: center;
+            font-size: 1.5em;
+            color: #667eea;
+            margin: 15px 0;
+        }
+
+        ul, ol {
+            margin-left: 20px;
+            margin-top: 10px;
+        }
+
+        li {
+            margin-bottom: 8px;
+        }
+
+        strong {
+            color: #667eea;
+        }
+
+        blockquote {
+            border-left: 4px solid #667eea;
+            padding-left: 15px;
+            margin: 15px 0;
+            color: #555;
+            font-style: italic;
+        }
+
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 1.8em;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .step {
+                padding-left: 20px;
+            }
+
+            table {
+                font-size: 0.9em;
+            }
+
+            th, td {
+                padding: 10px;
+            }
+        }
+
+        .comparison-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .comparison-box {
+            border: 2px solid #667eea;
+            padding: 15px;
+            border-radius: 8px;
+            background: #f8f9fa;
+        }
+
+        .comparison-box h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .comparison-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎯 Luồng Tạo Cuộc Đấu Giá</h1>
+            <p>Hệ Thống Đấu Giá Online - Chi Tiết Hoàn Chỉnh</p>
+        </header>
+
+        <div class="content">
+            <!-- BƯỚ 0 -->
+            <div class="step" data-step="0">
+                <h2><span class="icon">🚀</span>Khởi Động Ứng Dụng</h2>
+                <div class="step-content">
+                    <p>Ứng dụng được khởi động từ lớp <span class="class-ref">Main</span> kế thừa <code>Application</code> của JavaFX.</p>
+                </div>
+
+                <div class="flow-diagram">┌─────────────┐
+│  Main.java  │ ← Điểm vào chương trình
+└─────────────┘
+      ↓
+main(String[] args)
+      ↓
+launch(args) → Khởi tạo JavaFX
+      ↓
+start(Stage stage) → Tải giao diện
+      ↓
+FXMLLoader.load("/fxml/login.fxml")
+      ↓
+Hiển thị màn hình đăng nhập
+                </div>
+
+                <div class="highlight">
+                    <strong>🔍 Chi tiết:</strong><br>
+                    <ul>
+                        <li><span class="class-ref">Main.main()</span> - Điểm vào JVM</li>
+                        <li><span class="class-ref">Main.start()</span> - Tải <code>login.fxml</code> và hiển thị cửa sổ</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- BƯỚC 1 -->
+            <div class="step" data-step="1">
+                <h2><span class="icon">🔐</span>Người Bán Đăng Nhập</h2>
+                <div class="step-content">
+                    <p>Người dùng nhập thông tin đăng nhập trên giao diện <code>login.fxml</code> và hệ thống xác thực thông tin.</p>
+                </div>
+
+                <div class="flow-diagram">login.fxml (GUI)
+├─ Nhập username
+├─ Nhập password
+├─ Click "Đăng nhập"
+└─ LoginController.handleLogin()
+    │
+    ├─ DatabaseController.validateLogin(username, password)
+    │   ├─ Truy vấn: SELECT * FROM users
+    │   ├─ WHERE username = ? AND passwordHash = ?
+    │   ├─ Kiểm tra role từ DB
+    │   └─ Nếu role = "SELLER" → Tạo object Seller
+    │
+    └─ MainController.setCurrentUser(user)
+        ├─ Lưu user hiện tại
+        ├─ Hiển thị: "Xin chào, [username] [SELLER]"
+        └─ Hiện nút "Tạo phiên đấu giá" (vì là SELLER)
+                </div>
+
+                <div class="note-box">
+                    <strong>📌 Lưu ý:</strong> DatabaseController lấy thông tin từ bảng <code>users</code> trong MySQL. Role được kiểm tra để phân biệt SELLER, ADMIN, hay BIDDER.
+                </div>
+            </div>
+
+            <!-- BƯỚC 2 -->
+            <div class="step" data-step="2">
+                <h2><span class="icon">➕</span>Người Bán Click "Tạo Phiên Đấu Giá"</h2>
+                <div class="step-content">
+                    <p>Người bán bấm nút "Tạo" để mở form nhập thông tin phiên đấu giá.</p>
+                </div>
+
+                <div class="flow-diagram">MainController.handleCreate()
+├─ Status hiện tại: ❌ TODO (chưa implement)
+├─ Dự kiến flow sẽ như sau:
+├─ Tải CreateAuctionForm.fxml (cần tạo)
+├─ Form hiển thị, yêu cầu nhập:
+│   ├─ 📦 Chọn/tạo vật phẩm (Item)
+│   ├─ 💰 Giá khởi điểm (startPrice)
+│   ├─ 💵 Giá sàn ẩn (reservePrice)
+│   ├─ ⏰ Thời gian bắt đầu (startTime)
+│   └─ ⏰ Thời gian kết thúc (endTime)
+└─ User bấm "Tạo" → submit form
+                </div>
+
+                <div class="highlight">
+                    <strong>⚠️ Cảnh báo:</strong> Chức năng này hiện chưa được implement. Đây là một trong những phần TODO trong dự án.
+                </div>
+            </div>
+
+            <!-- BƯỚC 3 -->
+            <div class="step" data-step="3">
+                <h2><span class="icon">🏭</span>Tạo/Chọn Vật Phẩm Dùng Factory Pattern</h2>
+                <div class="step-content">
+                    <p>Sử dụng <strong>Factory Method Pattern</strong> để tạo một trong 3 loại vật phẩm: <code>Art</code>, <code>Electronics</code>, hoặc <code>Vehicle</code>.</p>
+                </div>
+
+                <div class="flow-diagram">ItemFactory Pattern (Factory Method)
+│
+├─ User chọn loại vật phẩm
+│   ├─ 🎨 ART (Tranh vẽ)
+│   ├─ 💻 ELECTRONICS (Điện tử)
+│   └─ 🚗 VEHICLE (Phương tiện)
+│
+├─ Gọi Factory tương ứng
+│   ├─ ArtFactory.createItem()
+│   ├─ ElectronicsFactory.createItem()
+│   └─ VehicleFactory.createItem()
+│
+└─ Factory trả về Item object cụ thể
+    └─ Item được khởi tạo với:
+        ├─ id = UUID.randomUUID()
+        ├─ createdAt = LocalDateTime.now()
+        ├─ name (tên vật phẩm)
+        ├─ description (mô tả)
+        ├─ imageUrl (link hình ảnh)
+        ├─ condition (tình trạng)
+        └─ các thuộc tính riêng (artist, brand, model, …)
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Factory Class</th>
+                                <th>Item Type</th>
+                                <th>Ví Dụ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="class-ref">ArtFactory</span></td>
+                                <td><span class="class-ref">Art</span></td>
+                                <td>Tranh sơn dầu, Tượng điêu khắc</td>
+                            </tr>
+                            <tr>
+                                <td><span class="class-ref">ElectronicsFactory</span></td>
+                                <td><span class="class-ref">Electronics</span></td>
+                                <td>iPhone, Laptop Dell</td>
+                            </tr>
+                            <tr>
+                                <td><span class="class-ref">VehicleFactory</span></td>
+                                <td><span class="class-ref">Vehicle</span></td>
+                                <td>Xe Toyota, Xe máy Wave</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="highlight">
+                    <strong>🔧 Công nghệ:</strong> Sử dụng <strong>Factory Method Pattern</strong> để tách biệt logic khởi tạo object khỏi việc sử dụng, giúp dễ mở rộng với loại sản phẩm mới.
+                </div>
+            </div>
+
+            <!-- BƯỚC 4 -->
+            <div class="step" data-step="4">
+                <h2><span class="icon">🎪</span>Seller Tạo Phiên Đấu Giá</h2>
+                <div class="step-content">
+                    <p>Gọi phương thức <span class="method-ref">Seller.createAuction()</span> với các tham số từ form tạo phiên.</p>
+                </div>
+
+                <div class="code-block"><code>public Auction createAuction(
+    Item item,
+    double startPrice,
+    double reservePrice,
+    LocalDateTime startTime,
+    LocalDateTime endTime
+)</code></div>
+
+                <div class="flow-diagram">Seller.createAuction(item, startPrice, reservePrice, startTime, endTime)
+
+📋 BƯỚC 1: KIỂM TRA VALIDATION (Rất Chi Tiết)
+├─ item != null ✓
+├─ startPrice >= 0 ✓
+├─ reservePrice >= 0 ✓
+├─ reservePrice >= startPrice ✓ (giá sàn phải >= giá khởi đầu)
+├─ startTime != null && endTime != null ✓
+└─ endTime > startTime ✓
+
+⚠️ NẾU CÓ LỖI
+└─ In thông báo lỗi ra console
+└─ return null ❌
+
+✅ NẾU HỢP LỆ
+├─ Nếu Seller chưa có item này
+│   └─ add item vào listedItems
+├─ Tạo auctionId = UUID.randomUUID()
+└─ new Auction(
+    auctionId,
+    startPrice,
+    reservePrice,
+    startTime,
+    endTime
+)
+    ├─ auctionId (UUID)
+    ├─ startPrice (giá khởi điểm)
+    ├─ currentPrice = startPrice (ban đầu bằng giá khởi điểm)
+    ├─ reservePrice (giá sàn ẩn)
+    ├─ status = AuctionStatus.OPEN (trạng thái ban đầu)
+    ├─ startTime (thời gian bắt đầu)
+    ├─ endTime (thời gian kết thúc)
+    ├─ currentLeader = null (chưa có ai đặt giá)
+    ├─ bids = [] (danh sách bid trống)
+    └─ observers = [] (danh sách người theo dõi trống)
+
+return Auction object ✅
+                </div>
+
+                <div class="highlight">
+                    <strong>✨ Điểm Đặc Biệt:</strong> Phương thức này có <strong>validation cực kỹ lưỡng</strong>, chắc chắn phiên đấu giá được tạo ra là hợp lệ. Trạng thái ban đầu luôn là <code>OPEN</code>.
+                </div>
+            </div>
+
+            <!-- BƯỚC 5 -->
+            <div class="step" data-step="5">
+                <h2><span class="icon">💾</span>Lưu Phiên Vào Database</h2>
+                <div class="step-content">
+                    <p>Lưu phiên đấu giá vào cơ sở dữ liệu MySQL (Cần implement).</p>
+                </div>
+
+                <div class="code-block"><code>DatabaseController.insertAuction(Auction auction)
+
+💡 Dự kiến SQL:
+
+INSERT INTO auctions (
+    auctionId,
+    itemId,
+    sellerId,
+    startPrice,
+    currentPrice,
+    reservePrice,
+    status,
+    startTime,
+    endTime,
+    createdAt
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                </code></div>
+
+                <div class="note-box">
+                    <strong>❌ TODO:</strong> 
+                    <ul>
+                        <li>Thêm bảng <code>auctions</code> trong <code>schema.sql</code></li>
+                        <li>Thêm phương thức <span class="method-ref">insertAuction()</span> trong <span class="class-ref">DatabaseController</span></li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- BƯỚC 6 -->
+            <div class="step" data-step="6">
+                <h2><span class="icon">🔗</span>Cập Nhật Giao Diện & Liên Kết Phiên</h2>
+                <div class="step-content">
+                    <p>Liên kết Seller và Item với Auction, sau đó cập nhật danh sách trên giao diện.</p>
+                </div>
+
+                <div class="flow-diagram">MainController.loadAuctions() / handleCreate()
+│
+├─ Trả về Auction object từ Seller.createAuction()
+│
+├─ auction.setSeller(seller)
+│   └─ Liên kết Seller với Auction
+│
+├─ auction.setItem(item)
+│   └─ Liên kết Item với Auction
+│
+└─ Cập nhật tableAuctions trên GUI
+    └─ Thêm AuctionRow mới vào TableView
+        ├─ auctionId
+        ├─ itemName
+        ├─ startPrice (định dạng VNĐ)
+        ├─ currentPrice (định dạng VNĐ)
+        ├─ status (VD: "Sắp diễn ra")
+        ├─ endTime (định dạng ngày giờ)
+        └─ Nút "Xem" để xem chi tiết
+
+✅ Người dùng sẽ thấy phiên mới trong danh sách
+                </div>
+
+                <div class="highlight">
+                    <strong>📊 Cấu trúc AuctionRow:</strong> Đây là một <code>record</code> chứa dữ liệu hiển thị trong bảng TableView.
+                </div>
+            </div>
+
+            <!-- BƯỚC 7 -->
+            <div class="step" data-step="7">
+                <h2><span class="icon">👁️</span>Thiết Lập Observers (Tùy Chọn)</h2>
+                <div class="step-content">
+                    <p>Mỗi khi có người theo dõi phiên đấu giá, hệ thống sẽ gửi thông báo cập nhật tự động.</p>
+                </div>
+
+                <div class="flow-diagram">Observer Pattern được áp dụng:
+
+Khi Bidder theo dõi phiên đấu giá:
+│
+├─ observer = new Bidder(...) [implements Observer]
+│
+├─ auction.addObserver(observer)
+│   └─ Thêm observer vào danh sách observers của Auction
+│
+└─ Mỗi khi có sự kiện trong Auction
+    └─ auction.notifyObservers()
+        ├─ Duyệt qua tất cả observers
+        └─ Gọi observer.update(this) cho mỗi observer
+            └─ Bidder nhận được thông báo cập nhật
+                ├─ Có bid mới
+                ├─ Phiên được gia hạn
+                └─ Phiên đã đóng
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Component</th>
+                                <th>Vai Trò</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="class-ref">Subject</span> (interface)</td>
+                                <td>Định nghĩa phương thức quản lý observers</td>
+                            </tr>
+                            <tr>
+                                <td><span class="class-ref">Auction</span> (implements Subject)</td>
+                                <td>Chịu trách nhiệm thông báo cập nhật</td>
+                            </tr>
+                            <tr>
+                                <td><span class="class-ref">Observer</span> (interface)</td>
+                                <td>Định nghĩa phương thức nhận cập nhật</td>
+                            </tr>
+                            <tr>
+                                <td><span class="class-ref">Bidder</span> (implements Observer)</td>
+                                <td>Nhận và xử lý thông báo từ Auction</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="highlight">
+                    <strong>🎯 Pattern:</strong> <strong>Observer Pattern</strong> - Đảm bảo mọi người theo dõi đều nhận được cập nhật kịp thời.
+                </div>
+            </div>
+
+            <!-- TÓMSATẮT LUỒNG CHÍNH -->
+            <h2 class="section-title">📌 Tóm Tắt Luồng Chính (End-to-End)</h2>
+
+            <div class="flow-diagram" style="font-size: 1em; line-height: 2.2;">
+┌──────────────────────────────────────────────────────────────┐
+│                                                              │
+│                      🚀 KHỞI ĐỘNG                           │
+│                      Main.start()                           │
+│                                                              │
+└────────────────────┬─────────────────────────────────────────┘
+                     ↓
+             ┌───────────────────┐
+             │  🔐 ĐĂNG NHẬP     │
+             │   Người Bán       │
+             │   SELLER Role     │
+             └────────┬──────────┘
+                      ↓
+         ┌────────────────────────┐
+         │  📋 TẠỌ PHIÊN ĐẤU GIÁ  │
+         │  MainController        │
+         │  handleCreate()        │
+         └────────┬───────────────┘
+                  ↓
+      ┌───────────────────────────┐
+      │  🏭 TẠO VẬT PHẨM           │
+      │  ItemFactory Pattern      │
+      │  → Item created           │
+      └────────┬──────────────────┘
+               ↓
+    ┌──────────────────────────────┐
+    │  🎪 TẠO PHIÊN ĐẤU GIÁ        │
+    │  Seller.createAuction()      │
+    │  → Auction object (OPEN)     │
+    └────────┬─────────────────────┘
+             ↓
+      ┌──────────────────────────┐
+      │  💾 LƯU VÀO DATABASE     │
+      │  DatabaseController      │
+      │  insertAuction()         │
+      └────────┬─────────────────┘
+               ↓
+    ┌──────────────────────────────┐
+    │  🔗 CẬP NHẬT GIA DIỆN        │
+    │  MainController.loadAuctions │
+    │  → Hiển thị phiên mới        │
+    └──────────────────────────────┘
+            </div>
+
+            <!-- BẢNG TÓTSN -->
+            <h2 class="section-title">📊 Bảng Tóm Tắt Trạng Thái Các Phần</h2>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Chức Năng</th>
+                            <th>Trạng Thái</th>
+                            <th>Ghi Chú</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Tạo Item (Factory Pattern)</td>
+                            <td><span class="status-complete">✅ Hoàn Chỉnh</span></td>
+                            <td>3 loại: Art, Electronics, Vehicle</td>
+                        </tr>
+                        <tr>
+                            <td>Seller.createAuction()</td>
+                            <td><span class="status-complete">✅ Hoàn Chỉnh</span></td>
+                            <td>Validate kỹ, tạo Auction object</td>
+                        </tr>
+                        <tr>
+                            <td>Auction khởi tạo</td>
+                            <td><span class="status-complete">✅ Hoàn Chỉnh</span></td>
+                            <td>Status = OPEN, currentLeader = null</td>
+                        </tr>
+                        <tr>
+                            <td>GUI - Tạo phiên</td>
+                            <td><span class="status-todo">❌ TODO</span></td>
+                            <td>MainController.handleCreate() chưa implement</td>
+                        </tr>
+                        <tr>
+                            <td>Lưu vào Database</td>
+                            <td><span class="status-todo">❌ TODO</span></td>
+                            <td>Chưa có bảng auctions, method insertAuction()</td>
+                        </tr>
+                        <tr>
+                            <td>Liên kết Seller/Item</td>
+                            <td><span class="status-complete">✅ Hoàn Chỉnh</span></td>
+                            <td>auction.setSeller(), auction.setItem()</td>
+                        </tr>
+                        <tr>
+                            <td>Observer Pattern</td>
+                            <td><span class="status-complete">✅ Hoàn Chỉnh</span></td>
+                            <td>Thông báo real-time khi phiên cập nhật</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- NHỮNG ĐIỀU CẦN LÀỎ VÀ CÁCH TIẾP CẬN -->
+            <h2 class="section-title">🔧 Những Điều Cần Làm Để Hoàn Chỉnh</h2>
+
+            <div class="step" data-step="A">
+                <h3 style="color: #667eea; margin-bottom: 15px;">1️⃣ Thêm Bảng Auctions Vào Database</h3>
+                <div class="code-block"><code>-- Thêm vào schema.sql
+
+CREATE TABLE auctions (
+    auctionId VARCHAR(36) PRIMARY KEY,
+    itemId VARCHAR(36) NOT NULL,
+    sellerId VARCHAR(36) NOT NULL,
+    startPrice DOUBLE NOT NULL,
+    currentPrice DOUBLE NOT NULL,
+    reservePrice DOUBLE NOT NULL,
+    status ENUM('OPEN', 'RUNNING', 'FINISHED', 'CANCELED', 'PAID') NOT NULL DEFAULT 'OPEN',
+    startTime DATETIME NOT NULL,
+    endTime DATETIME NOT NULL,
+    createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (itemId) REFERENCES items(id),
+    FOREIGN KEY (sellerId) REFERENCES users(id)
+);
+
+CREATE TABLE items (
+    id VARCHAR(36) PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    description TEXT,
+    imageUrl VARCHAR(500),
+    condition VARCHAR(100),
+    category VARCHAR(50),
+    createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+                </code></div>
+            </div>
+
+            <div class="step" data-step="B">
+                <h3 style="color: #667eea; margin-bottom: 15px;">2️⃣ Implement DatabaseController Methods</h3>
+                <div class="code-block"><code>// Trong DatabaseController.java
+
+public static boolean insertAuction(Auction auction, String sellerId) {
+    String sql = "INSERT INTO auctions (auctionId, itemId, sellerId, " +
+                 "startPrice, currentPrice, reservePrice, status, " +
+                 "startTime, endTime) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+    try (Connection conn = getConnection();
+         PreparedStatement pstmt = conn.prepareStatement(sql)) {
+        
+        pstmt.setString(1, auction.getAuctionId());
+        pstmt.setString(2, auction.getItem().getId());
+        pstmt.setString(3, sellerId);
+        pstmt.setDouble(4, auction.getStartPrice());
+        pstmt.setDouble(5, auction.getCurrentPrice());
+        pstmt.setDouble(6, auction.getReservePrice());
+        pstmt.setString(7, auction.getStatus().toString());
+        pstmt.setObject(8, auction.getStartTime());
+        pstmt.setObject(9, auction.getEndTime());
+        
+        return pstmt.executeUpdate() > 0;
+    } catch (SQLException e) {
+        LOGGER.log(Level.SEVERE, "Error inserting auction", e);
+    }
+    return false;
+}
+                </code></div>
+            </div>
+
+            <div class="step" data-step="C">
+                <h3 style="color: #667eea; margin-bottom: 15px;">3️⃣ Implement MainController.handleCreate()</h3>
+                <div class="code-block"><code>// Trong MainController.java
+
+@FXML
+private void handleCreate() {
+    try {
+        FXMLLoader loader = new FXMLLoader(
+            getClass().getResource("/fxml/createAuction.fxml")
+        );
+        Parent root = loader.load();
+        
+        // Truyền currentUser (Seller) cho controller mới
+        CreateAuctionController controller = loader.getController();
+        controller.setCurrentSeller((Seller) currentUser);
+        
+        // Mở cửa sổ mới
+        Stage stage = new Stage();
+        stage.setTitle("Tạo Phiên Đấu Giá");
+        stage.setScene(new Scene(root));
+        stage.show();
+        
+    } catch (IOException e) {
+        lblStatus.setText("Lỗi: Không thể mở form tạo phiên đấu giá");
+        e.printStackTrace();
+    }
+}
+                </code></div>
+            </div>
+
+            <!-- CÔNG NGHỆ VÀ PATTERN DÙNG -->
+            <h2 class="section-title">🏗️ Công Nghệ Và Design Pattern Sử Dụng</h2>
+
+            <div class="comparison-container">
+                <div class="comparison-box">
+                    <h4>🏭 Factory Method Pattern</h4>
+                    <p>Dùng để tạo các loại Item khác nhau (Art, Electronics, Vehicle) mà không cần tiết lộ chi tiết khởi tạo.</p>
+                    <ul>
+                        <li>ItemFactory (interface)</li>
+                        <li>BaseItemFactory (abstract)</li>
+                        <li>Các cụ thể: ArtFactory, ElectronicsFactory, VehicleFactory</li>
+                    </ul>
+                </div>
+
+                <div class="comparison-box">
+                    <h4>👁️ Observer Pattern</h4>
+                    <p>Cho phép nhiều observers nhận thông báo tự động khi Auction thay đổi.</p>
+                    <ul>
+                        <li>Subject (interface) - Auction implements</li>
+                        <li>Observer (interface) - Bidder implements</li>
+                        <li>Phương thức: addObserver, removeObserver, notifyObservers</li>
+                    </ul>
+                </div>
+
+                <div class="comparison-box">
+                    <h4>💼 Entity-Relationship Model</h4>
+                    <p>Các entity có mối quan hệ rõ ràng:</p>
+                    <ul>
+                        <li>Seller tạo Auction</li>
+                        <li>Auction có Item</li>
+                        <li>Auction có nhiều Bidders (qua BidTransaction)</li>
+                        <li>Bidder tham gia Auction</li>
+                    </ul>
+                </div>
+
+                <div class="comparison-box">
+                    <h4>🔄 MVC Architecture</h4>
+                    <p>Ứng dụng sử dụng mô hình MVC:</p>
+                    <ul>
+                        <li><strong>Model:</strong> Entity classes (Auction, Item, Bidder, etc.)</li>
+                        <li><strong>View:</strong> FXML files (login.fxml, main.fxml, etc.)</li>
+                        <li><strong>Controller:</strong> *Controller classes</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- GHI CHÚ CUÔI -->
+            <h2 class="section-title">📝 Ghi Chú Cuối & Lời Khuyên</h2>
+
+            <div class="highlight">
+                <strong>✨ Điểm Mạnh của Thiết Kế:</strong>
+                <ul>
+                    <li>✅ Validation cực kỹ lưỡng trong Seller.createAuction()</li>
+                    <li>✅ Sử dụng UUID cho ID để tránh trùng lặp</li>
+                    <li>✅ Observer Pattern cho real-time update</li>
+                    <li>✅ Factory Pattern dễ mở rộng với item types mới</li>
+                    <li>✅ Thread-safe với synchronized keyword</li>
+                </ul>
+            </div>
+
+            <div class="note-box">
+                <strong>💡 Tìm Hiểu Thêm:</strong>
+                <ul>
+                    <li>Sử dụng <code>ScheduledExecutorService</code> để tự động đóng phiên khi hết giờ</li>
+                    <li>Mỗi Auction có thể kéo dài thêm bằng <code>extendTime()</code></li>
+                    <li>Kiểm tra <code>AuctionStatus</code> enum để hiểu vòng đời phiên</li>
+                </ul>
+            </div>
+
+            <div class="highlight" style="background: #e8f5e9; border-left-color: #4caf50; margin-top: 30px;">
+                <strong>🎓 Kết Luận:</strong>
+                <p>Luồng tạo cuộc đấu giá trong hệ thống của bạn được thiết kế rất kỹ lưỡng và professional. Phần logic ở tầng Business (Model) đã hoàn chỉnh, chỉ cần implement phần GUI và Database integration là có thể chạy full được.</p>
+            </div>
+
+        </div>
+
+        <footer>
+            <p>📄 Generated for: Hệ Thống Đấu Giá Online - Nhóm 17 CS2043</p>
+            <p>🕐 Date: May 4, 2026 | 📍 University of Engineering and Technology, VNU</p>
+            <p style="margin-top: 10px; font-size: 0.85em;">© 2024 - 2026 All Rights Reserved</p>
+        </footer>
+    </div>
+</body>
+</html>
